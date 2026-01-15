@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數字比大小對決</title>
+    <!-- 引入 Tailwind CSS 進行快速切版與美化 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* 定義卡片翻轉或跳動的動畫效果 */
+        @keyframes bounce-scale {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .animate-pop {
+            animation: bounce-scale 0.3s ease-in-out;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-4">
+
+    <!-- 遊戲主容器 -->
+    <div class="max-w-md w-full glass-effect rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+        
+        <!-- 標題區 -->
+        <div class="bg-gray-900 text-white p-6 text-center">
+            <h1 class="text-3xl font-bold tracking-wider">數字比大小</h1>
+            <p class="text-gray-400 text-sm mt-1">誰的數字大，誰就贏！</p>
+        </div>
+
+        <!-- 記分板 -->
+        <div class="flex justify-between items-center px-8 py-4 bg-gray-100 border-b border-gray-200">
+            <div class="text-center">
+                <p class="text-xs text-gray-500 font-bold uppercase">玩家勝場</p>
+                <p id="player-score" class="text-2xl font-bold text-indigo-600">0</p>
+            </div>
+            <div class="text-center">
+                <p class="text-xs text-gray-500 font-bold uppercase">平局</p>
+                <p id="draw-score" class="text-xl font-bold text-gray-400">0</p>
+            </div>
+            <div class="text-center">
+                <p class="text-xs text-gray-500 font-bold uppercase">電腦勝場</p>
+                <p id="computer-score" class="text-2xl font-bold text-pink-600">0</p>
+            </div>
+        </div>
+
+        <!-- 遊戲主要區域 -->
+        <div class="p-8">
+            <div class="flex justify-between gap-4 mb-8">
+                
+                <!-- 玩家卡片 -->
+                <div class="flex-1 flex flex-col items-center">
+                    <span class="text-sm font-bold text-gray-500 mb-2">你的數字</span>
+                    <div id="player-card" class="w-full aspect-[3/4] bg-white rounded-xl shadow-lg border-2 border-indigo-100 flex items-center justify-center relative overflow-hidden transition-all duration-300">
+                        <span id="player-number" class="text-6xl font-bold text-indigo-600">?</span>
+                        <!-- 裝飾用背景圓 -->
+                        <div class="absolute -bottom-4 -right-4 w-16 h-16 bg-indigo-100 rounded-full opacity-50 z-0"></div>
+                    </div>
+                </div>
+
+                <!-- VS 標誌 -->
+                <div class="flex items-center justify-center">
+                    <span class="text-2xl font-black text-gray-300 italic">VS</span>
+                </div>
+
+                <!-- 電腦卡片 -->
+                <div class="flex-1 flex flex-col items-center">
+                    <span class="text-sm font-bold text-gray-500 mb-2">電腦數字</span>
+                    <div id="computer-card" class="w-full aspect-[3/4] bg-white rounded-xl shadow-lg border-2 border-pink-100 flex items-center justify-center relative overflow-hidden transition-all duration-300">
+                        <span id="computer-number" class="text-6xl font-bold text-pink-600">?</span>
+                         <!-- 裝飾用背景圓 -->
+                         <div class="absolute -top-4 -left-4 w-16 h-16 bg-pink-100 rounded-full opacity-50 z-0"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 結果顯示區 -->
+            <div id="result-area" class="text-center mb-6 h-8 opacity-0 transition-opacity duration-300">
+                <p id="result-text" class="text-xl font-bold text-gray-800">準備開始！</p>
+            </div>
+
+            <!-- 操作按鈕 -->
+            <button id="play-btn" class="w-full bg-gray-900 hover:bg-black text-white font-bold py-4 rounded-xl shadow-lg transform transition active:scale-95 text-lg flex items-center justify-center gap-2 group">
+                <span>開始對決</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+            
+            <button id="reset-btn" class="w-full mt-3 bg-gray-200 hover:bg-gray-300 text-gray-600 font-bold py-3 rounded-xl transition text-sm hidden">
+                重置分數
+            </button>
+        </div>
+        
+        <!-- 頁尾 -->
+        <div class="bg-gray-50 p-3 text-center text-xs text-gray-400">
+            Built for GitHub Pages
+        </div>
+    </div>
+
+    <script>
+        // 變數設定
+        let pScore = 0;
+        let cScore = 0;
+        let dScore = 0;
+        let isAnimating = false;
+
+        // DOM 元素選取
+        const playBtn = document.getElementById('play-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const pNumDisplay = document.getElementById('player-number');
+        const cNumDisplay = document.getElementById('computer-number');
+        const pCard = document.getElementById('player-card');
+        const cCard = document.getElementById('computer-card');
+        const resultArea = document.getElementById('result-area');
+        const resultText = document.getElementById('result-text');
+        
+        const scoreDisplays = {
+            player: document.getElementById('player-score'),
+            computer: document.getElementById('computer-score'),
+            draw: document.getElementById('draw-score')
+        };
+
+        // 產生 1 到 100 的隨機整數
+        function getRandomNumber() {
+            return Math.floor(Math.random() * 100) + 1;
+        }
+
+        // 遊戲主邏輯
+        playBtn.addEventListener('click', () => {
+            if (isAnimating) return; // 防止動畫中重複點擊
+            
+            isAnimating = true;
+            playBtn.disabled = true;
+            playBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            playBtn.innerHTML = '洗牌中...';
+            
+            // 重置樣式
+            resultArea.classList.remove('opacity-100');
+            resultArea.classList.add('opacity-0');
+            pCard.className = "w-full aspect-[3/4] bg-white rounded-xl shadow-lg border-2 border-indigo-100 flex items-center justify-center relative overflow-hidden transition-all duration-300";
+            cCard.className = "w-full aspect-[3/4] bg-white rounded-xl shadow-lg border-2 border-pink-100 flex items-center justify-center relative overflow-hidden transition-all duration-300";
+
+            // 數字滾動動畫
+            let rolls = 0;
+            const maxRolls = 15; // 滾動次數
+            
+            const interval = setInterval(() => {
+                pNumDisplay.innerText = getRandomNumber();
+                cNumDisplay.innerText = getRandomNumber();
+                rolls++;
+
+                if (rolls >= maxRolls) {
+                    clearInterval(interval);
+                    finalizeRound();
+                }
+            }, 60); // 滾動速度
+        });
+
+        // 結算該局
+        function finalizeRound() {
+            const finalP = getRandomNumber();
+            const finalC = getRandomNumber();
+            
+            pNumDisplay.innerText = finalP;
+            cNumDisplay.innerText = finalC;
+            
+            // 加入彈跳動畫效果
+            pCard.classList.add('animate-pop');
+            cCard.classList.add('animate-pop');
+            
+            // 移除動畫 class 以便下次觸發
+            setTimeout(() => {
+                pCard.classList.remove('animate-pop');
+                cCard.classList.remove('animate-pop');
+            }, 300);
+
+            // 判斷勝負
+            let message = "";
+            let colorClass = "";
+
+            if (finalP > finalC) {
+                pScore++;
+                message = "🎉 你贏了！";
+                colorClass = "text-indigo-600";
+                // 贏家卡片高亮
+                pCard.classList.replace('border-indigo-100', 'border-indigo-500');
+                pCard.classList.add('ring-4', 'ring-indigo-200');
+            } else if (finalC > finalP) {
+                cScore++;
+                message = "🤖 電腦獲勝！";
+                colorClass = "text-pink-600";
+                // 贏家卡片高亮
+                cCard.classList.replace('border-pink-100', 'border-pink-500');
+                cCard.classList.add('ring-4', 'ring-pink-200');
+            } else {
+                dScore++;
+                message = "🤝 平手！";
+                colorClass = "text-gray-600";
+            }
+
+            // 更新介面
+            updateScoreboard();
+            resultText.innerText = message;
+            resultText.className = `text-xl font-bold ${colorClass}`;
+            resultArea.classList.remove('opacity-0');
+            resultArea.classList.add('opacity-100');
+
+            // 按鈕重置
+            isAnimating = false;
+            playBtn.disabled = false;
+            playBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            playBtn.innerHTML = `
+                <span>再來一局</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            `;
+            
+            // 顯示重置按鈕
+            resetBtn.classList.remove('hidden');
+        }
+
+        function updateScoreboard() {
+            scoreDisplays.player.innerText = pScore;
+            scoreDisplays.computer.innerText = cScore;
+            scoreDisplays.draw.innerText = dScore;
+        }
+
+        // 重置分數功能
+        resetBtn.addEventListener('click', () => {
+            if(confirm('確定要重置所有分數嗎？')) {
+                pScore = 0;
+                cScore = 0;
+                dScore = 0;
+                updateScoreboard();
+                
+                pNumDisplay.innerText = "?";
+                cNumDisplay.innerText = "?";
+                resultArea.classList.add('opacity-0');
+                
+                pCard.className = "w-full aspect-[3/4] bg-white rounded-xl shadow-lg border-2 border-indigo-100 flex items-center justify-center relative overflow-hidden transition-all duration-300";
+                cCard.className = "w-full aspect-[3/4] bg-white rounded-xl shadow-lg border-2 border-pink-100 flex items-center justify-center relative overflow-hidden transition-all duration-300";
+                
+                resetBtn.classList.add('hidden');
+                playBtn.innerHTML = `
+                <span>開始對決</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            `;
+            }
+        });
+
+    </script>
+</body>
+</html>
